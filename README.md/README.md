@@ -19,3 +19,19 @@ Python 3.11 is pinned in the Docker base. Create a virtual environment and insta
 
 ## Required repository layout
 `src/` holds reusable cleaning and feature code; `scripts/` contains reproducible Part A–E entry points; `reports/` holds Markdown results; `models/` holds fitted artefacts; `app/` the API; `guardrails/` input/output safety; `mlops/` gates, monitoring and drift; `docs/` model cards, decisions and verification evidence.
+
+
+## Reproduction commands
+Run from repository root in this order. Each script prints a completion line and writes its report/artifact.
+```bash
+python data/generate_data.py
+PYTHONPATH=. python scripts/partA_clean_and_audit.py
+PYTHONPATH=. python scripts/partB_eta.py
+PYTHONPATH=. python scripts/partB_cancel.py
+PYTHONPATH=. python scripts/partB_neural.py
+PYTHONPATH=. python scripts/partC_intelligence.py
+PYTHONPATH=. python scripts/partD_build_index.py
+PYTHONPATH=. python scripts/partD_support.py
+PYTHONPATH=. python scripts/partE_checks.py
+PYTHONPATH=. python tests/api_checks.py
+```
