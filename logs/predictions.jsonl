@@ -1,0 +1,6 @@
+{"timestamp": 1796764136.633709, "model_version": "1.0", "endpoint": "eta", "prediction": 51.063510349841565, "confidence": null, "latency_ms": 69.70954099961091}
+{"timestamp": 1796764136.6475961, "model_version": "1.0", "endpoint": "cancel", "prediction": 0, "confidence": 0.020618694950161713, "latency_ms": 11.82275000064692}
+{"timestamp": 1796764323.752931, "model_version": "1.0", "endpoint": "eta", "prediction": 51.063510349841565, "confidence": null, "latency_ms": 80.627542000002}
+{"timestamp": 1796764323.7727082, "model_version": "1.0", "endpoint": "cancel", "prediction": 0, "confidence": 0.020618694950161713, "latency_ms": 16.868875000000116}
+{"timestamp": 1796764349.509247, "model_version": "1.0", "endpoint": "eta", "prediction": 51.063510349841565, "confidence": null, "latency_ms": 56.89537500074948}
+{"timestamp": 1796764349.522041, "model_version": "1.0", "endpoint": "cancel", "prediction": 0, "confidence": 0.020618694950161713, "latency_ms": 10.727708000558778}
