@@ -32,6 +32,6 @@ PYTHONPATH=. python scripts/partB_neural.py
 PYTHONPATH=. python scripts/partC_intelligence.py
 PYTHONPATH=. python scripts/partD_build_index.py
 PYTHONPATH=. python scripts/partD_support.py
-PYTHONPATH=. python scripts/partE_checks.py
+PYTHONPATH=. python scripts/PartE_checks.py
 PYTHONPATH=. python tests/api_checks.py
 ```
