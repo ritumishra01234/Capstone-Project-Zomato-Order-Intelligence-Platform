@@ -9,24 +9,31 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import time, json, joblib, pandas as pd, numpy as np
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from typing import Literal
+from fastapi.responses import FileResponse
+from sklearn.metrics.pairwise import cosine_similarity
 from guardrails.input_guard import check_input
 from guardrails.output_guard import sanitize
 from mlops.monitoring import metrics
 eta_model=None; cancel_model=None; threshold=.5
+support_index=None
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    global eta_model,cancel_model,threshold
+    global eta_model,cancel_model,threshold,support_index
     if Path("models/eta_pipeline.joblib").exists(): eta_model=joblib.load("models/eta_pipeline.joblib")
     if Path("models/cancel_pipeline.joblib").exists(): cancel_model=joblib.load("models/cancel_pipeline.joblib")
     p=Path("models/cancel_threshold.json")
     if p.exists(): threshold=json.loads(p.read_text())["threshold"]
+    index_path=ROOT/"chroma_store/tfidf_index.joblib"
+    if index_path.exists(): support_index=joblib.load(index_path)
     yield
 
 app=FastAPI(title="Order Intelligence API",version="1.0.0",lifespan=lifespan)
+@app.get("/",include_in_schema=False)
+def support_ui(): return FileResponse(ROOT/"app/index.html")
 class OrderInput(BaseModel):
     order_id:int|None=None
     customer_id:int
@@ -65,11 +72,20 @@ def predict_cancel(x:OrderInput):
 class SupportInput(BaseModel): question:str=Field(min_length=1,max_length=2000)
 @app.post("/support/ask")
 def support_ask(x:SupportInput):
-    if check_input(x.question)["blocked"]:return {"answer":"I don't have information about that. Please contact support.","refused":True}
-    try:
-        from scripts_support_runtime import answer
-        a,ref=answer(x.question)
-    except Exception:
-        a="I don't have information about that. Please contact support."; ref=True
-    return {"answer":sanitize(a),"refused":ref}
+    if check_input(x.question)["blocked"]:
+        return {"answer":"I don't have information about that. Please contact support.","refused":True,"sources":[]}
+    if support_index is None:
+        raise HTTPException(status_code=503,detail="Support knowledge index is unavailable")
+    vector=support_index["vectorizer"].transform([x.question])
+    scores=cosine_similarity(vector,support_index["matrix"])[0]
+    best=int(np.argmax(scores))
+    relevance=float(scores[best])
+    if relevance<.25:
+        return {"answer":"I don't have information about that. Please contact support.","refused":True,"sources":[]}
+    doc=support_index["docs"][best]
+    return {
+        "answer":sanitize(doc["text"]),
+        "refused":False,
+        "sources":[{"doc_id":doc["doc_id"],"relevance":relevance}],
+    }
 

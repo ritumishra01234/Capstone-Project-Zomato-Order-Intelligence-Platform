@@ -4,3 +4,7 @@
 {"timestamp": 1796764323.7727082, "model_version": "1.0", "endpoint": "cancel", "prediction": 0, "confidence": 0.020618694950161713, "latency_ms": 16.868875000000116}
 {"timestamp": 1796764349.509247, "model_version": "1.0", "endpoint": "eta", "prediction": 51.063510349841565, "confidence": null, "latency_ms": 56.89537500074948}
 {"timestamp": 1796764349.522041, "model_version": "1.0", "endpoint": "cancel", "prediction": 0, "confidence": 0.020618694950161713, "latency_ms": 10.727708000558778}
+{"timestamp": 1796839755.41303, "model_version": "1.0", "endpoint": "eta", "prediction": 25.12183485307214, "confidence": null, "latency_ms": 55.15345899766544}
+{"timestamp": 1796840274.7083762, "model_version": "1.0", "endpoint": "eta", "prediction": 25.12183485307214, "confidence": null, "latency_ms": 41.341583000757964}
+{"timestamp": 1796840359.711066, "model_version": "1.0", "endpoint": "eta", "prediction": 25.12183485307214, "confidence": null, "latency_ms": 25.234500000806293}
+{"timestamp": 1796840442.402148, "model_version": "1.0", "endpoint": "cancel", "prediction": 0, "confidence": 2.3314100145761368e-05, "latency_ms": 11.690750001434935}

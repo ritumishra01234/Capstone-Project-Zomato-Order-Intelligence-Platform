@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fc">
+  <title>Order Intelligence | Support</title>
+  <style>
+    :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#202638;background:#f7f8fc}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh}
+    .layout{display:grid;grid-template-columns:245px 1fr;min-height:100vh}
+    aside{padding:27px 18px;background:#202536;color:#fff}
+    .brand{display:flex;align-items:center;gap:11px;padding:0 7px;font-size:14px;font-weight:750}
+    .mark{display:grid;place-items:center;width:35px;height:35px;border-radius:12px;background:#ed5a3f}
+    .nav{margin-top:42px;padding:12px;border-radius:10px;background:#343a4d;color:#fff;font-size:13px}
+    .note{position:absolute;bottom:22px;width:205px;color:#b9c0cf;font-size:11px;line-height:1.6}
+    .note b{display:block;color:white;margin-bottom:4px}
+    main{padding:27px clamp(18px,5vw,70px)}
+    .top{display:flex;justify-content:space-between;align-items:center;max-width:980px;margin:auto;color:#737b8e;font-size:12px}
+    .status{padding:8px 11px;border:1px solid #e6e9f0;border-radius:20px;background:white}
+    .status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:#32b77a}
+    .status.offline:before{background:#d88a26}
+    .content{max-width:780px;margin:68px auto 0}
+    .tag{color:#ed5a3f;font-size:11px;font-weight:750;letter-spacing:.14em;text-transform:uppercase}
+    h1{margin:12px 0 8px;font-size:clamp(30px,4vw,43px);letter-spacing:-.045em}
+    .intro{margin:0;color:#737b8e;font-size:14px;line-height:1.7}
+    .card{margin-top:28px;overflow:hidden;border:1px solid #e6e9f0;border-radius:18px;background:#fff;box-shadow:0 14px 40px #27304a0a}
+    .cardhead{display:flex;justify-content:space-between;align-items:center;padding:17px 20px;border-bottom:1px solid #e6e9f0}
+    .agent{display:flex;align-items:center;gap:11px;font-size:13px;font-weight:700}
+    .agentmark{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;color:#ed5a3f;background:#fff0ec}
+    .agent small{display:block;margin-top:3px;color:#737b8e;font-size:10px;font-weight:500}
+    .local{color:#248b5d;font-size:11px}
+    .messages{display:flex;min-height:220px;max-height:430px;flex-direction:column;gap:14px;overflow:auto;padding:21px}
+    .bubble{max-width:86%;padding:12px 15px;border-radius:14px;font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+    .assistant{align-self:flex-start;border:1px solid #e6e9f0;border-top-left-radius:5px;background:#fbfcfe}
+    .user{align-self:flex-end;border-top-right-radius:5px;color:white;background:#343b50}
+    .error{color:#a63d30;background:#fff4f1}
+    .source{margin-top:8px;color:#737b8e;font-size:10px}
+    .suggestions{display:flex;flex-wrap:wrap;gap:8px;padding:0 20px 17px}
+    .suggestion{padding:8px 11px;border:1px solid #e6e9f0;border-radius:20px;color:#555e72;background:white;cursor:pointer;font:inherit;font-size:11px}
+    .suggestion:hover{border-color:#f2ad9f;color:#d84830}
+    form{display:flex;gap:10px;padding:14px 17px;border-top:1px solid #e6e9f0}
+    input{min-width:0;flex:1;padding:12px 13px;border:1px solid #e6e9f0;border-radius:11px;outline:none;background:#fbfcfe;font:inherit;font-size:13px}
+    input:focus{border-color:#ed9b8c;box-shadow:0 0 0 3px #ed5a3f16}
+    .send{width:42px;height:42px;border:0;border-radius:11px;color:white;background:#ed5a3f;cursor:pointer;font-size:18px}
+    .send:hover{background:#d84830}.send:disabled{opacity:.6;cursor:wait}
+    .disclaimer{margin:12px 0;color:#8a91a1;font-size:10px;text-align:center}
+    @media(max-width:700px){.layout{grid-template-columns:1fr}aside{display:flex;align-items:center;justify-content:space-between;padding:12px 17px}.nav{margin:0;padding:9px 11px}.note{display:none}main{padding:20px 14px}.content{margin-top:43px}.messages{min-height:190px;padding:16px}.suggestions{padding-right:14px;padding-left:14px}form{padding:12px}}
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside>
+      <div class="brand"><span class="mark">Z</span><span>Order Intelligence</span></div>
+      <div class="nav">✳ &nbsp; Support assistant</div>
+      <div class="note"><b>Policy-grounded answers</b>Responses come from the local help center. If a matching policy isn't found, the assistant will say so.</div>
+    </aside>
+    <main>
+      <div class="top"><span>Workspace &nbsp;/&nbsp; <b>Support</b></span><span class="status" id="status">Checking service</span></div>
+      <section class="content">
+        <div class="tag">Customer care · help center</div>
+        <h1>How can we help?</h1>
+        <p class="intro">Ask about orders, delivery, payments, refunds, or account policies. Answers are sourced from the platform help center.</p>
+        <section class="card" aria-label="Support assistant">
+          <div class="cardhead"><div class="agent"><span class="agentmark">✳</span><span>Order support<small>Policy assistant · available now</small></span></div><span class="local">● &nbsp;Local knowledge base</span></div>
+          <div class="messages" id="messages" aria-live="polite">
+            <div class="bubble assistant">Hi! I can help with questions about orders and platform policies. What would you like to know?</div>
+          </div>
+          <div class="suggestions" aria-label="Example questions">
+            <button class="suggestion" type="button">How do I track my order?</button>
+            <button class="suggestion" type="button">What is the refund policy?</button>
+            <button class="suggestion" type="button">How can I cancel an order?</button>
+          </div>
+          <form id="form"><input id="question" maxlength="2000" autocomplete="off" placeholder="Type your question..." aria-label="Your question" required><button class="send" id="send" aria-label="Send question">↑</button></form>
+        </section>
+        <p class="disclaimer">Answers may be incomplete. For urgent order issues, please contact customer support.</p>
+      </section>
+    </main>
+  </div>
+  <script>
+    const form=document.getElementById("form"),input=document.getElementById("question"),messages=document.getElementById("messages"),send=document.getElementById("send");
+    function addMessage(text,kind,source=""){
+      const bubble=document.createElement("div");bubble.className=`bubble ${kind}`;bubble.textContent=text;
+      if(source){const detail=document.createElement("div");detail.className="source";detail.textContent=`Source: ${source}`;bubble.appendChild(detail)}
+      messages.appendChild(bubble);messages.scrollTop=messages.scrollHeight;
+    }
+    async function checkService(){
+      const status=document.getElementById("status");
+      try{const response=await fetch("/health");if(!response.ok)throw new Error();status.textContent="Service online"}
+      catch{status.textContent="Service unavailable";status.classList.add("offline")}
+    }
+    form.addEventListener("submit",async event=>{
+      event.preventDefault();const question=input.value.trim();if(!question||send.disabled)return;
+      addMessage(question,"user");input.value="";send.disabled=true;
+      try{
+        const response=await fetch("/support/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question})});
+        const result=await response.json();if(!response.ok)throw new Error(result.detail||"Support service unavailable.");
+        addMessage(result.answer,"assistant",result.sources?.[0]?.doc_id||"");
+      }catch(error){addMessage(error.message||"Something went wrong. Please try again.","assistant error")}
+      finally{send.disabled=false;input.focus()}
+    });
+    document.querySelectorAll(".suggestion").forEach(button=>button.addEventListener("click",()=>{input.value=button.textContent;form.requestSubmit()}));
+    checkService();
+  </script>
+</body>
+</html>
