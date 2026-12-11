@@ -10,9 +10,9 @@ A synthetic end-to-end order intelligence project covering data preparation, ETA
 - **ETA prediction:** a scikit-learn regression pipeline with reusable feature engineering and a saved model artifact.
 - **Cancellation risk:** rare-event classification, out-of-fold threshold selection, and a saved threshold for inference.
 - **Customer intelligence:** customer segmentation, order anomaly detection, and an item-based restaurant recommender.
-- **Support assistant:** a browser-based chat page backed by a local TF-IDF help-center index, with input checks, low-relevance refusals, and output sanitization.
+- **Support assistant:** a browser-based chat page backed by a local TF-IDF help-center index and Qwen 2.5 0.5B Instruct for locally generated, policy-grounded answers, with input checks, low-relevance refusals, and output sanitization.
 - **MLOps checks:** data-quality gates, numeric and categorical drift checks, fairness summaries, and prediction logging.
-- **FastAPI service:** prediction, support, and health endpoints. The support page is served at `/`.
+- **FastAPI service:** prediction, support, model-info, and health endpoints. The support page is served at `/ui`.
 
 ## Architecture
 
@@ -69,7 +69,7 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt/requirements.txt
 ```
 
-The local TF-IDF support assistant does not require an external API key. On Windows PowerShell, activate `.venv` with `.venv\Scripts\Activate.ps1` and set the import path before running scripts:
+The support assistant runs locally and does not require an external API key. The first run downloads `Qwen/Qwen2.5-0.5B-Instruct` and `cross-encoder/ms-marco-MiniLM-L-6-v2` from Hugging Face; subsequent runs use the local Hugging Face cache. Both models run on CPU. On Windows PowerShell, activate `.venv` with `.venv\Scripts\Activate.ps1` and set the import path before running scripts:
 
 ```powershell
 $env:PYTHONPATH = "."
@@ -110,7 +110,7 @@ After generating the model artifacts and support index, start the service from t
 PYTHONPATH=. python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-- Support chat: <http://127.0.0.1:8000/>
+- Support chat: <http://127.0.0.1:8000/ui>
 - Interactive API documentation: <http://127.0.0.1:8000/docs>
 - Health check: <http://127.0.0.1:8000/health>
 
@@ -118,10 +118,12 @@ PYTHONPATH=. python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reloa
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/` | Support chat UI |
-| `GET` | `/health` | Service and model-loaded status |
+| `GET` | `/` | Welcome response |
+| `GET` | `/ui` | Support chat UI |
+| `GET` | `/health` | Service health status |
+| `GET` | `/info` | Prediction models and support model metadata |
 | `POST` | `/predict/eta` | Estimate delivery time in minutes |
-| `POST` | `/predict/cancel` | Return cancellation probability, flag, and threshold |
+| `POST` | `/predict/cancel-risk` | Return cancellation probability, flag, and threshold |
 | `POST` | `/support/ask` | Retrieve a policy answer or refuse unsafe/out-of-scope requests |
 
 Prediction requests use a validated order payload. `weather` must be `clear`, `rain`, or `heavy_rain`; count and positive-value fields have basic range checks. The support endpoint includes the matching policy ID in `sources` when it answers.
@@ -134,7 +136,7 @@ curl -X POST http://127.0.0.1:8000/support/ask \
   -d '{"question":"What does ZPOL-GC-04 say?"}'
 ```
 
-The support assistant uses a local TF-IDF index; it does not call a hosted language model. Input checks run before retrieval, responses are sanitized, and low-relevance or out-of-scope questions receive a refusal instead of an invented policy answer.
+The live API uses TF-IDF to retrieve a policy and passes only that policy text and the question to the local Qwen model. Input checks run before retrieval, responses are sanitized, and low-relevance or out-of-scope questions receive a refusal instead of being sent to the model. The offline Part D evaluation also compares BM25, reciprocal-rank fusion, and hybrid retrieval re-ranked with `cross-encoder/ms-marco-MiniLM-L-6-v2`. Ticket triage and answer judging use the same local Qwen model; malformed triage and judge outputs are counted as invalid rather than silently replaced.
 
 ## Reports and sample results
 
@@ -143,7 +145,7 @@ See `reports/` for the detailed outputs and `docs/` for model cards, decision re
 - **ETA:** test RMSE of about 5.37 minutes, compared with a 14.75-minute training-mean baseline.
 - **Cancellation:** test PR-AUC of about 0.357; the operating threshold is selected from training out-of-fold predictions.
 - **Customer segmentation:** three segments selected by the Dunn-index comparison.
-- **Support retrieval:** Hit@3 of 0.75 on the included golden questions in the verification log.
+- **Support retrieval:** the most recent Part D run measured Hit@3 of 0.812 and MRR of 0.790 for hybrid RRF re-ranked with `cross-encoder/ms-marco-MiniLM-L-6-v2`.
 
 These are results for the generated data and recorded run, not production guarantees. Re-run the pipeline after changing code or data.
 
@@ -151,7 +153,7 @@ These are results for the generated data and recorded run, not production guaran
 
 Prediction events are appended to `logs/predictions.jsonl`. The API log records prediction metadata and latency, not raw request bodies. Review `.gitignore` before sharing generated runtime files.
 
-The input guard blocks known instruction-override and secret-exfiltration patterns. The output guard redacts common email, phone, and payment-card patterns and removes non-allowlisted links. These deterministic checks are safeguards, not a guarantee of complete detection.
+The assistant model is `Qwen/Qwen2.5-0.5B-Instruct`, loaded with Hugging Face Transformers and run locally on CPU; the retrieval reranker is `cross-encoder/ms-marco-MiniLM-L-6-v2`, also local on CPU. The input guard blocks known instruction-override and secret-exfiltration patterns. The output guard redacts common email, phone, and payment-card patterns and removes non-allowlisted links. These deterministic checks are safeguards, not a guarantee of complete detection.
 
 Model artifacts use Python serialization formats such as joblib. Only load artifacts generated by this project or another trusted source; loading an untrusted pickle/joblib file can execute code.
 

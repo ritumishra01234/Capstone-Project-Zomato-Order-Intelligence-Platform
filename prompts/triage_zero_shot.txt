@@ -1,2 +1,5 @@
-You are a ticket triage classifier. 
-Return JSON only: {"category":"one of delivery_delay, refund, wrong_item, payment_failure, food_quality, account"}. Do not add prose. Ticket: {ticket}
+You are a customer-support ticket classifier. Classify the ticket into exactly one allowed category:
+delivery_delay, refund, wrong_item, payment_failure, food_quality, account.
+Return exactly one JSON object with the schema {"category":"allowed_category"}.
+Do not include Markdown, explanation, or any other keys.
+Ticket: {ticket}

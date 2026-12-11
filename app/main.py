@@ -25,11 +25,13 @@ from sklearn.metrics.pairwise import cosine_similarity
 from guardrails.input_guard import check_input
 from guardrails.output_guard import sanitize
 from mlops.monitoring import metrics
+from src.local_assistant import MODEL_ID, answer_policy, load_local_model
 
 MODEL_VERSION = "1.0"
-SUPPORT_THRESHOLD = 0.25
+SUPPORT_THRESHOLD = 0.30
 REFUSAL = "I don't have information about that. Please contact support."
 LOG_PATH = ROOT / "logs" / "predictions.jsonl"
+RAG_PROMPT = (ROOT / "prompts" / "rag_answer.txt").read_text(encoding="utf-8")
 _log_lock = Lock()
 
 eta_model: Any | None = None
@@ -66,6 +68,7 @@ async def lifespan(_: FastAPI):
 
     index_path = ROOT / "chroma_store" / "tfidf_index.joblib"
     support_index = joblib.load(index_path) if index_path.is_file() else None
+    load_local_model()
     yield
 
 
@@ -197,6 +200,10 @@ def info() -> dict[str, Any]:
             "version": "local",
             "available": support_index is not None,
         },
+        "support_answer_model": {
+            "name": MODEL_ID,
+            "runtime": "local CPU",
+        },
     }
 
 
@@ -307,7 +314,11 @@ def support_ask(request: SupportInput) -> dict[str, Any]:
     document = support_index["docs"][best]
     source = {"doc_id": document["doc_id"], "relevance": relevance}
     return _support_result(
-        document["text"],
+        answer_policy(
+            request.question,
+            f"{document['doc_id']}: {document['text']}",
+            RAG_PROMPT,
+        ),
         refused=False,
         input_decision=input_decision,
         relevance=relevance,
