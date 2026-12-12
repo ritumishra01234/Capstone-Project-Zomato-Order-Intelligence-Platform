@@ -51,7 +51,8 @@ scripts/                     Part A–E runnable entry points
 src/                         Shared cleaning and feature code
 tests/                       API behavior and parity checks
 README.md/README.md          This project guide
-requirements.txt/requirements.txt  Pinned Python dependencies
+requirements.txt                 Root dependency file
+requirements/full.txt            Full pinned project dependencies
 Dockerfile/Dockerfile        Container recipe (see Container note)
 ```
 
@@ -66,7 +67,7 @@ From the repository root:
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt/requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 The support assistant runs locally and does not require an external API key. The first run downloads `Qwen/Qwen2.5-0.5B-Instruct` and `cross-encoder/ms-marco-MiniLM-L-6-v2` from Hugging Face; subsequent runs use the local Hugging Face cache. Both models run on CPU. On Windows PowerShell, activate `.venv` with `.venv\Scripts\Activate.ps1` and set the import path before running scripts:
@@ -169,7 +170,7 @@ The checks cover health and prediction routes, request validation, parity betwee
 
 ## Container note
 
-A Dockerfile is present at `Dockerfile/Dockerfile`, but container builds have not been verified. Its `COPY requirements.txt .` instruction expects a root-level dependency file, while the checked-in dependency manifest is nested at `requirements.txt/requirements.txt`. Resolve that path mismatch before relying on Docker builds.
+A Dockerfile is present at `Dockerfile/Dockerfile`, but container builds have not been verified.
 
 ## Limitations
 
