@@ -25,7 +25,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 from guardrails.input_guard import check_input
 from guardrails.output_guard import sanitize
 from mlops.monitoring import metrics
-from src.local_assistant import MODEL_ID, answer_policy, load_local_model
+from src.local_assistant import MODEL_ID, answer_policy, get_model_runtime
 
 MODEL_VERSION = "1.0"
 SUPPORT_THRESHOLD = 0.30
@@ -68,7 +68,8 @@ async def lifespan(_: FastAPI):
 
     index_path = ROOT / "chroma_store" / "tfidf_index.joblib"
     support_index = joblib.load(index_path) if index_path.is_file() else None
-    load_local_model()
+    # The support LLM is initialized only when a support request arrives. Hosted
+    # deployments can route inference to an API without loading local weights at boot.
     yield
 
 
@@ -201,8 +202,10 @@ def info() -> dict[str, Any]:
             "available": support_index is not None,
         },
         "support_answer_model": {
-            "name": MODEL_ID,
-            "runtime": "local CPU",
+            "name": get_model_runtime()["model"],
+            "provider": get_model_runtime()["provider"],
+            "runtime": get_model_runtime()["runtime"],
+            "local_model": MODEL_ID,
         },
     }
 
