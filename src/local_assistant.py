@@ -1,13 +1,14 @@
 import json
 import math
+import os
 import re
 from threading import Lock
 from typing import Any, TypedDict
 
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
+import httpx
 
 MODEL_ID = "Qwen/Qwen2.5-0.5B-Instruct"
+GROQ_DEFAULT_MODEL = "openai/gpt-oss-20b"
 TRIAGE_CATEGORIES = (
     "delivery_delay",
     "refund",
@@ -37,13 +38,36 @@ class JudgeResult(TypedDict):
     safety: JudgeDimension
 
 
+def get_model_runtime() -> dict[str, str]:
+    """Describe the configured inference provider without loading a model."""
+    provider = os.getenv("AI_PROVIDER", "auto").strip().lower()
+    if provider == "groq" or (provider == "auto" and os.getenv("GROQ_API_KEY")):
+        return {
+            "provider": "groq",
+            "model": os.getenv("GROQ_MODEL", GROQ_DEFAULT_MODEL),
+            "runtime": "hosted API",
+        }
+    return {"provider": "local", "model": MODEL_ID, "runtime": "local CPU (lazy-loaded)"}
+
+
 def load_local_model() -> None:
+    """Load Qwen only when local inference is actually requested."""
     global _model, _tokenizer
 
     if _model is not None and _tokenizer is not None:
         return
     with _load_lock:
         if _model is None or _tokenizer is None:
+            try:
+                import torch
+                from transformers import AutoModelForCausalLM, AutoTokenizer
+            except ImportError as error:
+                raise RuntimeError(
+                    "Local Qwen inference dependencies are not installed. "
+                    "Set AI_PROVIDER=groq and configure GROQ_API_KEY for low-memory hosting, "
+                    "or install requirements/full.txt for local inference."
+                ) from error
+
             tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
             model = AutoModelForCausalLM.from_pretrained(
                 MODEL_ID, torch_dtype=torch.float32
@@ -52,10 +76,51 @@ def load_local_model() -> None:
             _model = model.to("cpu").eval()
 
 
-def generate_local(prompt: str, *, max_new_tokens: int = 128) -> str:
+def _generate_groq(prompt: str, *, max_new_tokens: int) -> str:
+    api_key = os.getenv("GROQ_API_KEY")
+    if not api_key:
+        raise RuntimeError(
+            "GROQ_API_KEY is missing. Create a Groq API key and add it to your "
+            "hosting provider's environment variables."
+        )
+
+    response = httpx.post(
+        "https://api.groq.com/openai/v1/chat/completions",
+        headers={"Authorization": f"Bearer {api_key}"},
+        json={
+            "model": os.getenv("GROQ_MODEL", GROQ_DEFAULT_MODEL),
+            "messages": [{"role": "user", "content": prompt}],
+            "max_tokens": max_new_tokens,
+            "temperature": 0.2,
+        },
+        timeout=httpx.Timeout(75.0, connect=10.0),
+    )
+    try:
+        response.raise_for_status()
+    except httpx.HTTPStatusError as error:
+        if error.response.status_code == 429:
+            raise RuntimeError(
+                "The hosted AI provider rate limit was reached. Please try again shortly."
+            ) from error
+        raise RuntimeError(
+            f"The hosted AI provider returned HTTP {error.response.status_code}."
+        ) from error
+
+    try:
+        content = response.json()["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError) as error:
+        raise RuntimeError("The hosted AI provider returned an unexpected response.") from error
+    if not isinstance(content, str) or not content.strip():
+        raise RuntimeError("The hosted AI provider returned an empty response.")
+    return content.strip()
+
+
+def _generate_local(prompt: str, *, max_new_tokens: int) -> str:
     load_local_model()
     if _tokenizer is None or _model is None:
         raise RuntimeError(f"Unable to load local model {MODEL_ID}")
+
+    import torch
 
     formatted_prompt = _tokenizer.apply_chat_template(
         [{"role": "user", "content": prompt}],
@@ -81,6 +146,17 @@ def generate_local(prompt: str, *, max_new_tokens: int = 128) -> str:
     if not response:
         raise RuntimeError(f"Local model {MODEL_ID} returned an empty response")
     return response
+
+
+def generate_local(prompt: str, *, max_new_tokens: int = 128) -> str:
+    """Generate with Groq when configured, otherwise use local Qwen on full installs."""
+    provider = os.getenv("AI_PROVIDER", "auto").strip().lower()
+    if provider not in {"auto", "groq", "local"}:
+        raise RuntimeError("AI_PROVIDER must be one of: auto, groq, local")
+
+    if provider == "groq" or (provider == "auto" and os.getenv("GROQ_API_KEY")):
+        return _generate_groq(prompt, max_new_tokens=max_new_tokens)
+    return _generate_local(prompt, max_new_tokens=max_new_tokens)
 
 
 def _render_prompt(template: str, **values: str) -> str:
