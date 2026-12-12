@@ -11,6 +11,7 @@ A synthetic end-to-end order intelligence project covering data preparation, ETA
 - **Cancellation risk:** rare-event classification, out-of-fold threshold selection, and a saved threshold for inference.
 - **Customer intelligence:** customer segmentation, order anomaly detection, and an item-based restaurant recommender.
 - **Support assistant:** a browser-based chat page backed by a local TF-IDF help-center index and Qwen 2.5 0.5B Instruct for locally generated, policy-grounded answers, with input checks, low-relevance refusals, and output sanitization.
+- **Streamlit frontend:** a chat and prediction UI that connects to the FastAPI service.
 - **MLOps checks:** data-quality gates, numeric and categorical drift checks, fairness summaries, and prediction logging.
 - **FastAPI service:** prediction, support, model-info, and health endpoints. The support page is served at `/ui`.
 
@@ -27,9 +28,11 @@ Part A: clean, audit, split, impute
         +-- Part D: help-center index -----------> chroma_store/
                                                      |
                                                      v
-                                      FastAPI + support web UI
-                                                     |
-                                                     v
+                                      FastAPI API + browser support UI
+                                                ^
+                                                | HTTP
+                                      Streamlit frontend
+
                                       Part E: drift and oversight reports
 ```
 
@@ -37,6 +40,7 @@ Part A: clean, audit, split, impute
 
 ```text
 app/                         FastAPI application and support chat UI
+streamlit_app.py             Streamlit frontend for the FastAPI service
 chroma_store/                Local TF-IDF retrieval index
 data/                        Synthetic CSV and JSON data
 docs/                        Model cards, decisions, verification log
@@ -51,7 +55,7 @@ scripts/                     Part A–E runnable entry points
 src/                         Shared cleaning and feature code
 tests/                       API behavior and parity checks
 README.md/README.md          This project guide
-requirements.txt                 Root dependency file
+requirements.txt                 Streamlit frontend dependencies
 requirements/full.txt            Full pinned project dependencies
 Dockerfile/Dockerfile        Container recipe (see Container note)
 ```
@@ -67,7 +71,7 @@ From the repository root:
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+python -m pip install -r requirements/full.txt
 ```
 
 The support assistant runs locally and does not require an external API key. The first run downloads `Qwen/Qwen2.5-0.5B-Instruct` and `cross-encoder/ms-marco-MiniLM-L-6-v2` from Hugging Face; subsequent runs use the local Hugging Face cache. Both models run on CPU. On Windows PowerShell, activate `.venv` with `.venv\Scripts\Activate.ps1` and set the import path before running scripts:
@@ -114,6 +118,19 @@ PYTHONPATH=. python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reloa
 - Support chat: <http://127.0.0.1:8000/ui>
 - Interactive API documentation: <http://127.0.0.1:8000/docs>
 - Health check: <http://127.0.0.1:8000/health>
+
+## Run the Streamlit frontend
+
+The Streamlit app is a frontend for the separately running FastAPI service. Install the lightweight frontend dependencies and set `API_BASE_URL` to the backend URL:
+
+```bash
+python -m pip install -r requirements.txt
+API_BASE_URL=http://127.0.0.1:8000 streamlit run streamlit_app.py
+```
+
+In Streamlit Community Cloud, select `streamlit_app.py` as the app file, then enter the deployed FastAPI URL in the sidebar.
+
+Deploy the FastAPI backend separately. For a Render web service, use `python -m pip install -r requirements/full.txt` as the build command and `python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT` as the start command. The API currently loads the local Qwen model during startup, so a 512 MiB service can run out of memory.
 
 ### Endpoints
 
