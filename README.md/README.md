@@ -121,9 +121,11 @@ PYTHONPATH=. python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reloa
 
 ## Run the Streamlit frontend
 
-The Streamlit app is a frontend for the separately running FastAPI service. Install the lightweight frontend dependencies and set `API_BASE_URL` to the backend URL:
+The Streamlit app is a frontend for the separately running FastAPI service. Keep the frontend and backend in separate Python environments because their Starlette requirements differ. Create a frontend environment and set `API_BASE_URL` to the backend URL:
 
 ```bash
+python3.11 -m venv .venv-streamlit
+source .venv-streamlit/bin/activate
 python -m pip install -r requirements.txt
 API_BASE_URL=http://127.0.0.1:8000 streamlit run streamlit_app.py
 ```
