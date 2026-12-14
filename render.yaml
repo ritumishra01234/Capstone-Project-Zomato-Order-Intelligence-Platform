@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: zomato-order-intelligence
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: AI_PROVIDER
+        value: groq
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
+      - key: GROQ_API_KEY
+        sync: false
