@@ -28,7 +28,7 @@ def weather_psi(ref, cur):
     return val, list(zip(cats,ep.tolist(),ap.tolist()))
 wp, wcounts=weather_psi(train,test); wsp,_=weather_psi(train,shift)
 # Fairness by city at the frozen cost threshold.
-model=joblib.load('models/cancel_pipeline.joblib'); threshold=json.loads(Path('models/cancel_threshold.json').read_text())['threshold']
+model=joblib.load('models/cancel_pipeline.joblib'); cfg=json.loads(Path('models/cancel_threshold.json').read_text()); threshold=cfg['threshold']; high=cfg['human_call_threshold']
 X=test.drop(columns=['delivery_time_min','cancelled','refund_issued']); prob=model.predict_proba(X)[:,1]; pred=(prob>=threshold).astype(int); y=test.cancelled.to_numpy()
 fair=[]
 for city in sorted(test.city.unique()):
@@ -36,9 +36,15 @@ for city in sorted(test.city.unique()):
     tp=((yy==1)&(pp==1)).sum(); fp=((yy==0)&(pp==1)).sum(); fn=((yy==1)&(pp==0)).sum(); tn=((yy==0)&(pp==0)).sum()
     fair.append({'city':city,'selection_rate':float(pp.mean()),'tpr':float(tp/max(tp+fn,1)),'fpr':float(fp/max(fp+tn,1)),'precision':float(tp/max(tp+fp,1)),'positives':int(yy.sum())})
 fr=pd.DataFrame(fair); dp=float(fr.selection_rate.max()-fr.selection_rate.min()); eo=float(fr.tpr.max()-fr.tpr.min()); sr=float(fr.selection_rate.min()/max(fr.selection_rate.max(),1e-12))
-# Oversight volume per 1,000 based on empirical test risk distribution.
-bands=[('No action',prob<.5),('Proactive confirmation', (prob>=.5)&(prob<threshold)),('Human support call',prob>=threshold)]
-vol='\n'.join(f'| {n} | {m.mean()*1000:.1f} |' for n,m in bands)
+# Oversight volume and cost per 1,000 orders (test set).
+bands=[(f'Below {threshold:.2f}','No action',prob<threshold,120,1),
+       (f'{threshold:.2f} to below {high:.2f}','Proactive confirmation message',(prob>=threshold)&(prob<high),15,0),
+       (f'{high:.2f} and above','Human support call',prob>=high,15,0)]
+band_rows=[]
+for label,action,m,unit,outcome in bands:
+    # No action: cost of missed cancellations. Action: cost of contacting orders that would have completed.
+    band_rows.append(f'| {label} | {action} | {m.mean()*1000:.1f} | {unit*((y==outcome)&m).sum()/len(y)*1000:.0f} |')
+assert sum(m.sum() for _,_,m,_,_ in bands)==len(prob)
 # File-column privacy inventory for every generated source file.
 privacy=[]
 for fn in ['orders.csv','restaurants.csv','customers.csv','interactions.csv','tickets.csv','anomaly_truth.csv']:
@@ -69,12 +75,10 @@ lines += [f'| weather | — | — | {wsp:.4f} | 4 categories | {"no drift" if ws
 '','Retraining rule: investigate and validate any feature with PSI above 0.2; retrain only after confirming persistent drift and sufficient representative labels. Monitor 0.1–0.2 and compare post-retrain performance and subgroup metrics before release.',
 '','## City fairness at selected threshold','| City | Selection rate | TPR | FPR | Precision | Positive count |','|---|---:|---:|---:|---:|---:|']
 for _,r in fr.iterrows(): lines.append(f"| {r.city} | {r.selection_rate:.3f} | {r.tpr:.3f} | {r.fpr:.3f} | {r.precision:.3f} | {r.positives} |")
-lines += [f'','Demographic parity difference={dp:.3f}; equal-opportunity difference={eo:.3f}; selection ratio={sr:.3f} (flag below 0.80). Positive counts are small, so city estimates are noisy. Mitigation: monitor calibration and consider city-aware threshold review with human oversight; trade-off: may reduce overall cost-optimality and complicate consistent treatment.',
-'','## Human oversight bands','| Risk band | Action | Orders per 1,000 (empirical test mix) |','|---|---|---:|','| Below 0.50 | No action | '+f'{(prob<.5).mean()*1000:.1f}'+' |','| 0.50 to threshold | Proactive confirmation message | '+f'{((prob>=.5)&(prob<threshold)).mean()*1000:.1f}'+' |','| At/above threshold | Human support call | '+f'{(prob>=threshold).mean()*1000:.1f}'+' |',
+lines += ['',f'Demographic parity difference={dp:.3f}; equal-opportunity difference={eo:.3f}; selection ratio={sr:.3f} (flag below 0.80). Positive counts are small, so city estimates are noisy. Mitigation: monitor calibration and consider city-aware threshold review with human oversight; trade-off: may reduce overall cost-optimality and complicate consistent treatment.',
+'','## Human oversight bands','| Risk band | Action | Orders per 1,000 | Error cost, INR per 1,000 orders |','|---|---|---:|---:|']+band_rows+[
 '','## Privacy classification','| File | Column/key | Classification | Logging decision |','|---|---|---|---|']
 lines += [f'| {f} | {c} | {k} | {d} |' for f,c,k,d in privacy]
 lines += ['','Pseudonymisation replaces identifiers with controlled tokens while a re-identification key exists separately; anonymisation removes the possibility of linking records back to a person. Prediction logs store no identifiers and no request bodies.']
 Path('reports/partE_serving_and_responsible_ai.md').write_text('\n'.join(lines))
 print(f'Part E complete: test significant={int((a.status=="significant drift").sum())}; shifted significant={int((b.status=="significant drift").sum())}; fairness DP={dp:.3f}, EO={eo:.3f}, ratio={sr:.3f}; data gate={pass_gate}')
-
-

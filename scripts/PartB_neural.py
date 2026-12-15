@@ -11,7 +11,7 @@ import json, numpy as np, pandas as pd, torch
 from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
-from src.feature import build_features
+from src.features import build_features
 torch.manual_seed(42); np.random.seed(42)
 train=pd.read_csv("data/train_imputed.csv"); test=pd.read_csv("data/test_imputed.csv")
 freq=train.restaurant_id.value_counts().to_dict()

@@ -1,4 +1,5 @@
 {
-  "threshold": 0.8100000000000002,
-  "cost_per_1000_oof": 978.2608695652174
+  "threshold": 0.11,
+  "human_call_threshold": 0.35,
+  "cost_per_1000_oof": 5472.930602006689
 }

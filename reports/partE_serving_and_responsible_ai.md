@@ -1,6 +1,6 @@
 # Part E — Serving, MLOps and responsible AI
 
-Frozen cancellation threshold: 0.81.
+Frozen cancellation threshold: 0.11.
 ## Data quality gate
 Passing dataset: True; reasons: [].
 Deliberate failing copy: FAIL; reasons: ['constant feature detected: deliberate_constant'].
@@ -33,20 +33,20 @@ Retraining rule: investigate and validate any feature with PSI above 0.2; retrai
 ## City fairness at selected threshold
 | City | Selection rate | TPR | FPR | Precision | Positive count |
 |---|---:|---:|---:|---:|---:|
-| Bengaluru | 0.000 | 0.000 | 0.000 | 0.000 | 33 |
-| Delhi | 0.002 | 0.040 | 0.000 | 1.000 | 25 |
-| Hyderabad | 0.000 | 0.000 | 0.000 | 0.000 | 29 |
-| Mumbai | 0.000 | 0.000 | 0.000 | 0.000 | 29 |
-| Pune | 0.000 | 0.000 | 0.000 | 0.000 | 41 |
+| Bengaluru | 0.174 | 0.485 | 0.153 | 0.178 | 33 |
+| Delhi | 0.153 | 0.600 | 0.127 | 0.217 | 25 |
+| Hyderabad | 0.171 | 0.724 | 0.131 | 0.288 | 29 |
+| Mumbai | 0.168 | 0.655 | 0.139 | 0.216 | 29 |
+| Pune | 0.169 | 0.537 | 0.134 | 0.275 | 41 |
 
-Demographic parity difference={dp:.3f}; equal-opportunity difference={eo:.3f}; selection ratio={sr:.3f} (flag below 0.80). Positive counts are small, so city estimates are noisy. Mitigation: monitor calibration and consider city-aware threshold review with human oversight; trade-off: may reduce overall cost-optimality and complicate consistent treatment.
+Demographic parity difference=0.020; equal-opportunity difference=0.239; selection ratio=0.883 (flag below 0.80). Positive counts are small, so city estimates are noisy. Mitigation: monitor calibration and consider city-aware threshold review with human oversight; trade-off: may reduce overall cost-optimality and complicate consistent treatment.
 
 ## Human oversight bands
-| Risk band | Action | Orders per 1,000 (empirical test mix) |
-|---|---|---:|
-| Below 0.50 | No action | 988.7 |
-| 0.50 to threshold | Proactive confirmation message | 10.9 |
-| At/above threshold | Human support call | 0.4 |
+| Risk band | Action | Orders per 1,000 | Error cost, INR per 1,000 orders |
+|---|---|---:|---:|
+| Below 0.11 | No action | 832.8 | 3211 |
+| 0.11 to below 0.35 | Proactive confirmation message | 139.2 | 1737 |
+| 0.35 and above | Human support call | 28.0 | 188 |
 
 ## Privacy classification
 | File | Column/key | Classification | Logging decision |

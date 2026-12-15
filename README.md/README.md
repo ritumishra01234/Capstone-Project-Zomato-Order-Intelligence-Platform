@@ -57,7 +57,7 @@ tests/                       API behavior and parity checks
 README.md/README.md          This project guide
 requirements.txt                 Streamlit frontend dependencies
 requirements/full.txt            Full pinned project dependencies
-Dockerfile/Dockerfile        Container recipe (see Container note)
+Dockerfile                   Container recipe (see Container note)
 ```
 
 ## Requirements and setup
