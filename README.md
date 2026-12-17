@@ -2,7 +2,7 @@
 
 A synthetic end-to-end order intelligence project covering data preparation, ETA regression, cancellation-risk scoring, customer analytics, policy retrieval, and model monitoring. This is an educational simulation using generated data; it is not affiliated with or an official product of Zomato.
 
-> This README is kept at `README.md/README.md`. Run the commands below from the repository root.
+> This README is kept at `README.md`. Run the commands below from the repository root.
 
 ## What’s included
 
@@ -189,7 +189,7 @@ The checks cover health and prediction routes, request validation, parity betwee
 
 ## Container note
 
-A Dockerfile is present at `Dockerfile/Dockerfile`, but container builds have not been verified.
+A Dockerfile is present at `Dockerfile`, but container builds have not been verified.
 
 ## Limitations
 
